@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shift Widget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Brand tokens ---------- */
+  :root {
+    --green:     #007341;
+    --green-700: #005C34;
+    --green-50:  #E7F3EC;
+    --orange:    #F4811F;
+    --orange-600:#E0700F;
+    --orange-50: #FEF1E3;
+    --red:       #ED2525;
+    --red-50:    #FDEBEB;
+    --ink:       #1B2B22;
+    --slate:     #6C776F;
+    --line:      #E8EBE8;
+    --surface:   #FFFFFF;
+    --radius:    24px;
+    --shadow:    0 18px 50px -18px rgba(0,75,40,.30);
+    --display:   'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    --body:      'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  /* Transparent page so the widget floats on any host background */
+  html, body {
+    margin: 0;
+    background: transparent;
+    font-family: var(--body);
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+  }
+
+  /* ---------- Layout ---------- */
+  .widget {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid rgba(232,235,232,.9);
+  }
+
+  /* ---------- Header ---------- */
+  .hdr {
+    background: linear-gradient(140deg, var(--green), var(--green-700));
+    color: #fff;
+    padding: 20px 20px 22px;
+    position: relative;
+  }
+  .hdr::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 90% at 100% 0%, rgba(244,129,31,.42), transparent 52%);
+    pointer-events: none;
+  }
+  .hdr-top { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .mark {
+    width: 42px; height: 42px; border-radius: 14px; flex: none;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.15);
+  }
+  .mark svg { width: 24px; height: 24px; }
+  .who { line-height: 1.25; }
+  .who .greet { font-size: 12px; opacity: .78; font-weight: 500; letter-spacing: .2px; }
+  .who .name { font-size: 18px; font-weight: 700; font-family: var(--display); letter-spacing: -.2px; }
+  .who .unit { font-size: 12px; opacity: .85; font-weight: 500; margin-top: 1px; }
+
+  /* signature stripe ribbon */
+  .stripes { display: flex; height: 5px; position: relative; z-index: 1; }
+  .stripes i { flex: 1; }
+  .stripes i:nth-child(1){ background: var(--orange); }
+  .stripes i:nth-child(2){ background: var(--red); }
+  .stripes i:nth-child(3){ background: var(--green); }
+
+  /* ---------- Body ---------- */
+  .body { padding: 16px; }
+
+  /* ---------- Today's scheduled shift tile ---------- */
+  .today {
+    display: flex; align-items: center; gap: 13px;
+    background: var(--green-50);
+    border: 1px solid #D5E8DD;
+    border-radius: 18px; padding: 15px 16px;
+    position: relative; overflow: hidden;
+  }
+  .today::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+    background: linear-gradient(var(--orange) 0 50%, var(--green) 50% 100%);
+  }
+  .today-ic { width: 44px; height: 44px; border-radius: 14px; flex: none; background: #fff; display: grid; place-items: center; box-shadow: 0 5px 12px -5px rgba(0,75,40,.35); }
+  .today-ic svg { width: 23px; height: 23px; }
+  .today-txt { flex: 1; min-width: 0; }
+  .today-txt .k { font-size: 10.5px; color: var(--green); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+  .today-txt .v { font-size: 16px; font-weight: 700; font-family: var(--display); letter-spacing: -.3px; margin-top: 1px; color: var(--ink); }
+  .today-txt .loc { font-size: 12px; color: var(--slate); font-weight: 500; margin-top: 2px; }
+  .today-tag { flex: none; align-self: flex-start; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; text-transform: uppercase; letter-spacing: .4px; background: var(--orange-50); color: var(--orange-600); }
+
+  /* ---------- Section heads ---------- */
+  .sec-h { display: flex; align-items: center; justify-content: space-between; margin: 20px 2px 10px; }
+  .sec-h h3 { margin: 0; font-size: 13px; font-weight: 700; font-family: var(--display); color: var(--ink); }
+  .sec-h .count { font-size: 11px; font-weight: 700; color: var(--orange-600); background: var(--orange-50); padding: 3px 10px; border-radius: 20px; }
+
+  .empty { font-size: 13px; color: var(--slate); text-align: center; padding: 14px; font-weight: 500; }
+
+  /* ---------- Shift cards ---------- */
+  .shift {
+    display: flex; align-items: center; gap: 12px;
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 13px; margin-bottom: 10px;
+    transition: border-color .2s ease, transform .25s ease, opacity .25s ease;
+  }
+  .shift .date {
+    width: 48px; height: 54px; flex: none; border-radius: 13px;
+    background: var(--green-50); display: grid; place-items: center; text-align: center;
+  }
+  .shift .date .mo { font-size: 10px; font-weight: 800; color: var(--green); text-transform: uppercase; letter-spacing: .5px; }
+  .shift .date .dy { font-size: 19px; font-weight: 800; line-height: 1; color: var(--ink); }
+  .shift .meta { flex: 1; min-width: 0; }
+  .shift .meta .t1 { font-size: 14px; font-weight: 700; }
+  .shift .meta .t2 { font-size: 12px; color: var(--slate); font-weight: 500; margin-top: 2px; }
+  .shift .meta .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-top: 6px; text-transform: uppercase; letter-spacing: .4px; }
+  .tag.morning   { background: var(--orange-50); color: var(--orange-600); }
+  .tag.evening   { background: var(--green-50); color: var(--green); }
+  .tag.overnight { background: #EAEDEB; color: #3E4A43; }
+
+  .mini {
+    border: 0; cursor: pointer; flex: none;
+    font-family: var(--body); font-weight: 700; font-size: 12.5px;
+    padding: 9px 14px; border-radius: 12px;
+    background: var(--orange); color: #fff;
+    transition: transform .12s ease, opacity .2s ease;
+  }
+  .mini:active { transform: scale(.94); }
+  .mini.ghost { background: var(--green); color: #fff; }
+  .mini.posted { background: #EEF1EF; color: var(--slate); cursor: default; }
+
+  .note { font-size: 12px; color: var(--slate); text-align: center; padding: 6px 8px 2px; line-height: 1.5; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px);
+    background: var(--green-700); color: #fff;
+    font-size: 13px; font-weight: 600;
+    padding: 12px 18px; border-radius: 12px;
+    box-shadow: 0 12px 30px -10px rgba(0,40,22,.55);
+    opacity: 0; pointer-events: none; transition: all .35s cubic-bezier(.2,.8,.2,1);
+    z-index: 50; display: flex; align-items: center; gap: 8px; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 380px) {
+    .who .name { font-size: 17px; }
+    .today-txt .v { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+  <main class="widget" role="region" aria-label="Shift planning">
+    <!-- Header -->
+    <header class="hdr">
+      <div class="hdr-top">
+        <div class="mark" aria-hidden="true">
+          <!-- friendly storefront mark: orange awning + white shop -->
+          <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9 L5.2 4.5 H18.8 L20 9" stroke="#F4811F" stroke-width="1.8"/>
+            <path d="M4 9 q2 2.2 4 0 q2 2.2 4 0 q2 2.2 4 0 q2 2.2 4 0" stroke="#F4811F" stroke-width="1.8"/>
+            <path d="M4.8 10.5 V19.5 H19.2 V10.5" stroke="#fff" stroke-width="1.8"/>
+            <path d="M10 19.5 V14.5 H14 V19.5" stroke="#fff" stroke-width="1.8"/>
+          </svg>
+        </div>
+        <div class="who">
+          <div class="greet" id="greet">Good morning</div>
+          <div class="name">My Shift</div>
+          <div class="unit">Store #2841 · Front Register</div>
+        </div>
+      </div>
+    </header>
+    <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <div class="body">
+      <!-- Today's scheduled shift tile -->
+      <div class="today">
+        <div class="today-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#007341" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <div class="today-txt">
+          <div class="k">Today's scheduled shift</div>
+          <div class="v">Morning · 6:00 AM – 2:00 PM</div>
+          <div class="loc">Front Register</div>
+        </div>
+        <span class="today-tag">Morning</span>
+      </div>
+
+      <div class="sec-h"><h3>My upcoming shifts</h3></div>
+      <div id="myShifts"></div>
+
+      <div class="sec-h">
+        <h3>Open shift pool</h3>
+        <span class="count" id="poolCount">0 open</span>
+      </div>
+      <div id="pool"></div>
+      <p class="note">Posting drops your shift into the open pool so any available associate at your store can pick it up. Your store manager is notified for approval.</p>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"><span id="toastTxt"></span></div>
+
+<script>
+  /* ---------------- State ---------------- */
+  var myShifts = [
+    { id: 's1', mo: 'JUN', dy: '05', title: 'Morning · 6:00a – 2:00p', unit: 'Front Register', type: 'morning', posted: false },
+    { id: 's2', mo: 'JUN', dy: '08', title: 'Evening · 2:00p – 10:00p', unit: 'Food Service — Hot Foods', type: 'evening', posted: false }
+  ];
+
+  var pool = [
+    { id: 'p1', mo: 'JUN', dy: '06', title: 'Morning · 6:00a – 2:00p', unit: 'Coffee & Beverage Bar', type: 'morning', from: 'M. Reyes, Associate' },
+    { id: 'p2', mo: 'JUN', dy: '07', title: 'Overnight · 10:00p – 6:00a', unit: 'Fuel / Forecourt', type: 'overnight', from: 'D. Okafor, Shift Lead' }
+  ];
+
+  /* ---------------- Helpers ---------------- */
+  function setGreeting() {
+    var h = new Date().getHours();
+    document.getElementById('greet').textContent =
+      h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    document.getElementById('toastTxt').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+  function tagLabel(type) { return type.charAt(0).toUpperCase() + type.slice(1); }
+
+  /* ---------------- Render ---------------- */
+  function renderMyShifts() {
+    var wrap = document.getElementById('myShifts');
+    wrap.innerHTML = '';
+    myShifts.forEach(function(s) {
+      var el = document.createElement('div');
+      el.className = 'shift';
+      el.innerHTML =
+        '<div class="date"><span class="mo">' + s.mo + '</span><span class="dy">' + s.dy + '</span></div>' +
+        '<div class="meta"><div class="t1">' + s.title + '</div><div class="t2">' + s.unit + '</div>' +
+          '<span class="tag ' + s.type + '">' + tagLabel(s.type) + '</span></div>' +
+        (s.posted
+          ? '<button class="mini posted" disabled>Posted</button>'
+          : '<button class="mini" onclick="postShift(\'' + s.id + '\')">Post</button>');
+      wrap.appendChild(el);
+    });
+  }
+
+  function renderPool() {
+    var wrap = document.getElementById('pool');
+    wrap.innerHTML = '';
+    if (pool.length === 0) {
+      wrap.innerHTML = '<p class="empty">No open shifts right now — check back soon.</p>';
+    }
+    pool.forEach(function(s) {
+      var el = document.createElement('div');
+      el.className = 'shift';
+      el.innerHTML =
+        '<div class="date"><span class="mo">' + s.mo + '</span><span class="dy">' + s.dy + '</span></div>' +
+        '<div class="meta"><div class="t1">' + s.title + '</div><div class="t2">' + s.unit + ' · ' + s.from + '</div>' +
+          '<span class="tag ' + s.type + '">' + tagLabel(s.type) + '</span></div>' +
+        '<button class="mini ghost" onclick="pickUp(\'' + s.id + '\')">Pick up</button>';
+      wrap.appendChild(el);
+    });
+    document.getElementById('poolCount').textContent = pool.length + ' open';
+  }
+
+  /* ---------------- Actions ---------------- */
+  function postShift(id) {
+    var s = myShifts.find(function(x){ return x.id === id; });
+    if (!s || s.posted) return;
+    s.posted = true;
+    pool.unshift({ id: 'pool-' + id, mo: s.mo, dy: s.dy, title: s.title, unit: s.unit, type: s.type, from: 'You' });
+    renderMyShifts();
+    renderPool();
+    toast('Shift posted to the open pool — pending manager approval.');
+  }
+
+  function pickUp(id) {
+    var idx = pool.findIndex(function(x){ return x.id === id; });
+    if (idx === -1) return;
+    var s = pool[idx];
+    pool.splice(idx, 1);
+    renderPool();
+    toast('You picked up the ' + s.dy + ' ' + s.type + ' shift. Added to your schedule.');
+  }
+
+  /* ---------------- Init ---------------- */
+  setGreeting();
+  renderMyShifts();
+  renderPool();
+</script>
+</body>
+</html>
